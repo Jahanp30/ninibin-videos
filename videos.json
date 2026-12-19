@@ -1,21 +1,9 @@
 {
   "folders": [
     {
-      "name": "۱ تا ۲ سال",
-      "minAge": 1,
-      "maxAge": 2,
-      "clips": []
-    },
-    {
       "name": "۲ تا ۴ سال",
       "minAge": 2,
       "maxAge": 4,
-      "clips": []
-    },
-    {
-      "name": "۴ تا ۶ سال",
-      "minAge": 4,
-      "maxAge": 6,
       "clips": []
     }
   ]
