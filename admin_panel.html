@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>پنل مدیریت نینی‌بین</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --info: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Tahoma, "Vazirmatn", "Segoe UI", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    header h1 { margin: 0; font-size: 18px; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 18px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .login-card { max-width: 460px; margin: 48px auto; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; margin-top: 10px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+    }
+    input[dir="ltr"], .ltr { direction: ltr; text-align: left; }
+    textarea { resize: vertical; min-height: 60px; }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: var(--accent);
+      transition: opacity 0.15s;
+    }
+    button:hover { opacity: 0.9; }
+    button.secondary { background: var(--surface-2); border: 1px solid var(--border); }
+    button.danger { background: var(--danger); }
+    button.warn { background: var(--warn); color: #0f172a; }
+    button.info { background: var(--info); color: #0f172a; }
+    button.small { padding: 6px 10px; font-size: 12px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .tab-btn { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+    .tab-btn.active { background: var(--accent); border-color: var(--accent); }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .between { justify-content: space-between; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface-2);
+      color: var(--text);
+    }
+    .badge.open { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .badge.reviewed { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    .badge.dismissed { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+    .badge.duplicate { background: rgba(245, 158, 11, 0.25); color: #fcd34d; }
+    .badge.reel { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .hidden { display: none !important; }
+    .status-bar {
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .status-bar.error { border-color: var(--danger); color: #fecaca; }
+    .status-bar.ok { border-color: var(--accent); color: #a7f3d0; }
+    .item-meta { font-size: 12px; color: var(--muted); margin-top: 4px; word-break: break-word; }
+    .msg-bubble {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 8px;
+    }
+    .split { display: grid; grid-template-columns: 1fr 1.3fr; gap: 14px; }
+    @media (max-width: 780px) {
+      .split { grid-template-columns: 1fr; }
+    }
+    .empty { text-align: center; color: var(--muted); padding: 26px 10px; }
+    .thread-btn {
+      width: 100%;
+      text-align: right;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+    .thread-btn.selected { border-color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>پنل مدیریت نینی‌بین</h1>
+    <div id="headerActions" class="row hidden">
+      <span id="adminEmailLabel" class="muted ltr"></span>
+      <button id="refreshBtn" class="secondary small" type="button">تازه‌سازی</button>
+      <button id="logoutBtn" class="danger small" type="button">خروج</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="toast" class="status-bar hidden"></div>
+
+    <section id="loginSection" class="card login-card">
+      <h2 style="margin-top:0;font-size:18px;">ورود مدیر</h2>
+      <p class="muted">
+        فقط ایمیل تأییدشده مدیر اجازه دسترسی به گزارش‌ها و پیام‌ها را دارد. کلید عمومی فقط در مرورگر خودتان ذخیره می‌شود.
+      </p>
+      <label for="supabaseUrl">نشانی پروژه سوپابیس</label>
+      <input id="supabaseUrl" type="url" dir="ltr" value="https://mouqhbzvdrfjzunxmjra.supabase.co" />
+
+      <label for="supabaseAnonKey">کلید عمومی سوپابیس</label>
+      <input id="supabaseAnonKey" type="password" dir="ltr" placeholder="anon public key" />
+
+      <label for="adminEmail">ایمیل مدیر</label>
+      <input id="adminEmail" type="email" dir="ltr" value="jahanp30@gmail.com" />
+
+      <label for="adminPassword">رمز عبور</label>
+      <input id="adminPassword" type="password" dir="ltr" placeholder="رمز عبور حساب مدیر در سوپابیس" />
+
+      <div style="margin-top:16px;">
+        <button id="loginBtn" type="button" style="width:100%;">ورود به پنل</button>
+      </div>
+      <div style="margin-top:8px;">
+        <button id="forgotBtn" class="secondary" type="button" style="width:100%;">فراموشی رمز عبور؟</button>
+      </div>
+    </section>
+
+    <section id="resetPasswordSection" class="card login-card hidden">
+      <h2 style="margin-top:0;font-size:18px;">تعیین رمز عبور جدید</h2>
+      <p class="muted">
+        یک رمز عبور جدید (حداقل ۶ کاراکتر) وارد کنید و ذخیره کنید.
+      </p>
+      <label for="resetAnonKey">کلید عمومی سوپابیس</label>
+      <input id="resetAnonKey" type="password" dir="ltr" placeholder="anon public key" />
+
+      <label for="newPassword">رمز عبور جدید</label>
+      <input id="newPassword" type="password" dir="ltr" placeholder="حداقل ۶ کاراکتر" />
+
+      <label for="confirmNewPassword">تکرار رمز عبور جدید</label>
+      <input id="confirmNewPassword" type="password" dir="ltr" placeholder="تکرار رمز جدید" />
+
+      <div style="margin-top:16px;">
+        <button id="saveNewPasswordBtn" type="button" style="width:100%;">ثبت رمز عبور جدید</button>
+      </div>
+      <div style="margin-top:8px;">
+        <button id="cancelResetBtn" class="secondary" type="button" style="width:100%;">بازگشت به ورود</button>
+      </div>
+    </section>
+
+    <section id="dashboardSection" class="hidden">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="reports" type="button">گزارش‌ها و کلیپ‌های تکراری</button>
+        <button class="tab-btn" data-tab="chats" type="button">پیام‌های خصوصی</button>
+        <button class="tab-btn" data-tab="community" type="button">انجمن مادران</button>
+        <button class="tab-btn" data-tab="hosts" type="button">مخزن‌های ویدیو</button>
+      </div>
+
+      <!-- Reports Tab -->
+      <div id="tab-reports">
+        <div class="card">
+          <div class="grid-2">
+            <div>
+              <label for="reportStatusFilter">وضعیت</label>
+              <select id="reportStatusFilter">
+                <option value="all">همه وضعیت‌ها</option>
+                <option value="open" selected>بررسی‌نشده</option>
+                <option value="reviewed">بررسی‌شده</option>
+                <option value="dismissed">ردشده</option>
+              </select>
+            </div>
+            <div>
+              <label for="reportTypeFilter">نوع گزارش</label>
+              <select id="reportTypeFilter">
+                <option value="all">همه</option>
+                <option value="reel">کلیپ (ریلز)</option>
+                <option value="post">تاپیک انجمن</option>
+                <option value="reply">پاسخ انجمن</option>
+                <option value="user">کاربر</option>
+              </select>
+            </div>
+            <div>
+              <label for="reportReasonFilter">دلیل</label>
+              <select id="reportReasonFilter">
+                <option value="all">همه دلایل</option>
+                <option value="duplicate">کلیپ تکراری</option>
+                <option value="inappropriate">نامناسب برای کودک</option>
+                <option value="nudity">برهنگی یا محتوای جنسی</option>
+                <option value="violence">خشونت یا صحنه ترسناک</option>
+                <option value="profanity">الفاظ نامناسب یا توهین‌آمیز</option>
+                <option value="unsafe_behavior">آموزش یا رفتار خطرناک</option>
+                <option value="spam_ads">تبلیغات مزاحم یا هرزنامه</option>
+                <option value="wrong_age">گروه سنی نامناسب</option>
+                <option value="broken">مشکل پخش، تصویر یا صدا</option>
+                <option value="other">سایر موارد</option>
+                <option value="spam">هرزنامه (انجمن)</option>
+                <option value="harassment">آزار یا توهین (انجمن)</option>
+                <option value="unsafe">اطلاعات خطرناک (انجمن)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div id="reportsList"></div>
+      </div>
+
+      <!-- Direct Chats Tab -->
+      <div id="tab-chats" class="hidden">
+        <div class="split">
+          <div class="card">
+            <h3 style="margin-top:0;font-size:15px;">گفتگوها</h3>
+            <div id="threadsList"></div>
+          </div>
+          <div class="card">
+            <div class="row between">
+              <h3 style="margin-top:0;font-size:15px;">پیام‌های گفتگو</h3>
+              <button id="deleteThreadBtn" class="danger small hidden" type="button">حذف کل گفتگو</button>
+            </div>
+            <div id="messagesList" class="empty">یک گفتگو از فهرست انتخاب کنید.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Community Tab -->
+      <div id="tab-community" class="hidden">
+        <div id="communityList"></div>
+      </div>
+
+      <!-- Hosts Tab -->
+      <div id="tab-hosts" class="hidden">
+        <div class="card">
+          <h3 style="margin-top:0;font-size:15px;">افزودن مخزن جدید</h3>
+          <div class="grid-2">
+            <div>
+              <label for="hostUrl">نشانی API مخزن (HTTPS)</label>
+              <input id="hostUrl" dir="ltr" placeholder="https://api.github.com/repos/USERNAME/REPO/contents/" />
+            </div>
+            <div>
+              <label for="hostName">نام فارسی گروه</label>
+              <input id="hostName" placeholder="مثلاً ۱۲ تا ۱۴ سال" />
+            </div>
+            <div>
+              <label for="hostMinAge">حداقل سن</label>
+              <input id="hostMinAge" type="number" min="0" max="18" value="2" />
+            </div>
+            <div>
+              <label for="hostMaxAge">حداکثر سن</label>
+              <input id="hostMaxAge" type="number" min="0" max="18" value="4" />
+            </div>
+            <div>
+              <label for="hostPriority">اولویت</label>
+              <input id="hostPriority" type="number" value="60" />
+            </div>
+            <div>
+              <label for="hostMirror">گروه آینه</label>
+              <input id="hostMirror" dir="ltr" placeholder="age_12_14" />
+            </div>
+          </div>
+          <div style="margin-top:12px;">
+            <button id="addHostBtn" type="button">افزودن مخزن</button>
+          </div>
+        </div>
+        <div id="hostsList"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const STORAGE_URL = "ninibin_admin_sb_url";
+      const STORAGE_ANON = "ninibin_admin_sb_anon";
+      const STORAGE_SESSION = "ninibin_admin_session";
+
+      const state = {
+        url: localStorage.getItem(STORAGE_URL) || "https://mouqhbzvdrfjzunxmjra.supabase.co",
+        anonKey: localStorage.getItem(STORAGE_ANON) || "",
+        accessToken: "",
+        email: "",
+        activeTab: "reports",
+        selectedThreadId: null,
+        reports: [],
+        threads: [],
+        posts: [],
+        hosts: []
+      };
+
+      const el = (id) => document.getElementById(id);
+      const REASON_LABELS = {
+        duplicate: "کلیپ تکراری",
+        inappropriate: "محتوای نامناسب برای کودک",
+        nudity: "برهنگی یا محتوای جنسی",
+        violence: "خشونت یا صحنه ترسناک",
+        profanity: "الفاظ نامناسب یا توهین‌آمیز",
+        unsafe_behavior: "آموزش یا رفتار خطرناک",
+        spam_ads: "تبلیغات مزاحم یا هرزنامه",
+        wrong_age: "گروه سنی نامناسب",
+        broken: "مشکل در پخش، تصویر یا صدا",
+        other: "سایر موارد",
+        spam: "هرزنامه یا تبلیغات",
+        harassment: "توهین یا آزار",
+        unsafe: "اطلاعات نادرست یا خطرناک"
+      };
+      const URGENT_REASONS = new Set([
+        "inappropriate",
+        "nudity",
+        "violence",
+        "profanity",
+        "unsafe_behavior",
+        "unsafe",
+        "harassment"
+      ]);
+      const TYPE_LABELS = {
+        reel: "کلیپ ریلز",
+        post: "تاپیک انجمن",
+        reply: "پاسخ انجمن",
+        user: "کاربر"
+      };
+      const STATUS_LABELS = {
+        open: "بررسی‌نشده",
+        reviewed: "بررسی‌شده",
+        dismissed: "ردشده"
+      };
+
+      function showToast(text, kind = "ok") {
+        const box = el("toast");
+        box.textContent = text;
+        box.className = "status-bar " + kind;
+        box.classList.remove("hidden");
+        setTimeout(() => box.classList.add("hidden"), 4500);
+      }
+
+      function clearNode(node) {
+        while (node.firstChild) node.removeChild(node.firstChild);
+      }
+
+      function make(tag, attrs = {}, text = "") {
+        const node = document.createElement(tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          if (k === "class") node.className = v;
+          else if (k === "dir") node.dir = v;
+          else if (k === "type") node.type = v;
+          else if (k === "placeholder") node.placeholder = v;
+          else if (k === "value") node.value = v;
+          else node.setAttribute(k, v);
+        }
+        if (text) node.textContent = text;
+        return node;
+      }
+
+      function formatDate(iso) {
+        if (!iso) return "";
+        try {
+          return new Date(iso).toLocaleString("fa-IR");
+        } catch {
+          return iso;
+        }
+      }
+
+      function normalizeUrl(u) {
+        return String(u || "").trim().replace(/\/+$/, "");
+      }
+
+      async function apiFetch(path, options = {}) {
+        const headers = Object.assign({
+          apikey: state.anonKey,
+          Authorization: "Bearer " + state.accessToken,
+          "Content-Type": "application/json"
+        }, options.headers || {});
+        const resp = await fetch(state.url + path, Object.assign({}, options, { headers }));
+        if (resp.status === 401) {
+          logout();
+          throw new Error("نشست منقضی شد؛ دوباره وارد شوید.");
+        }
+        const text = await resp.text();
+        if (!resp.ok) {
+          throw new Error(text || "خطای سرور: " + resp.status);
+        }
+        return text ? JSON.parse(text) : null;
+      }
+
+      async function verifyAdmin() {
+        const isAdmin = await apiFetch("/rest/v1/rpc/is_admin", { method: "POST", body: "{}" });
+        return isAdmin === true;
+      }
+
+      async function login() {
+        state.url = normalizeUrl(el("supabaseUrl").value);
+        state.anonKey = el("supabaseAnonKey").value.trim();
+        const email = el("adminEmail").value.trim().toLowerCase();
+        const password = el("adminPassword").value;
+        if (!state.url || !state.anonKey || !email || !password) {
+          showToast("همه فیلدها را کامل کنید.", "error");
+          return;
+        }
+        try {
+          const resp = await fetch(state.url + "/auth/v1/token?grant_type=password", {
+            method: "POST",
+            headers: { apikey: state.anonKey, "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password })
+          });
+          const data = await resp.json();
+          if (!resp.ok || !data.access_token) {
+            showToast(data.error_description || data.msg || "ورود ناموفق بود.", "error");
+            return;
+          }
+          state.accessToken = data.access_token;
+          state.email = email;
+          const okAdmin = await verifyAdmin();
+          if (!okAdmin) {
+            state.accessToken = "";
+            showToast("این حساب دسترسی مدیریت ندارد یا ایمیلش تأیید نشده است.", "error");
+            return;
+          }
+          localStorage.setItem(STORAGE_URL, state.url);
+          localStorage.setItem(STORAGE_ANON, state.anonKey);
+          sessionStorage.setItem(STORAGE_SESSION, JSON.stringify({
+            accessToken: state.accessToken,
+            email: state.email
+          }));
+          el("adminPassword").value = "";
+          enterDashboard();
+        } catch (err) {
+          showToast("خطا در ارتباط با سرور: " + err.message, "error");
+        }
+      }
+
+      async function requestPasswordReset() {
+        state.url = normalizeUrl(el("supabaseUrl").value);
+        state.anonKey = el("supabaseAnonKey").value.trim();
+        const email = el("adminEmail").value.trim().toLowerCase();
+        if (!state.url || !state.anonKey || !email) {
+          showToast("نشانی پروژه، کلید عمومی و ایمیل را وارد کنید.", "error");
+          return;
+        }
+        try {
+          const isHttpPage = location.protocol === "https:" || location.protocol === "http:";
+          const redirectQuery = isHttpPage
+            ? "?redirect_to=" + encodeURIComponent(location.origin + location.pathname)
+            : "";
+          const resp = await fetch(state.url + "/auth/v1/recover" + redirectQuery, {
+            method: "POST",
+            headers: { apikey: state.anonKey, "Content-Type": "application/json" },
+            body: JSON.stringify({ email })
+          });
+          if (!resp.ok) {
+            const errData = await resp.json().catch(() => ({}));
+            showToast(errData.error_description || errData.msg || "ارسال لینک بازیابی ناموفق بود.", "error");
+            return;
+          }
+          localStorage.setItem(STORAGE_URL, state.url);
+          localStorage.setItem(STORAGE_ANON, state.anonKey);
+          showToast("لینک بازیابی رمز عبور به ایمیل ارسال شد. صندوق ایمیل و پوشه اسپم را بررسی کنید.");
+        } catch (err) {
+          showToast("خطا در ارتباط با سرور: " + err.message, "error");
+        }
+      }
+
+      let recoveryAccessToken = "";
+
+      async function submitNewPassword() {
+        state.url = normalizeUrl(el("supabaseUrl").value);
+        const anonKey = el("resetAnonKey").value.trim() || state.anonKey;
+        const p1 = el("newPassword").value;
+        const p2 = el("confirmNewPassword").value;
+        if (!anonKey) {
+          showToast("کلید عمومی سوپابیس را وارد کنید.", "error");
+          return;
+        }
+        if (p1.length < 6) {
+          showToast("رمز عبور باید حداقل ۶ کاراکتر باشد.", "error");
+          return;
+        }
+        if (p1 !== p2) {
+          showToast("دو رمز عبور با هم یکسان نیستند.", "error");
+          return;
+        }
+        if (!recoveryAccessToken) {
+          showToast("لینک بازیابی نامعتبر یا منقضی شده است.", "error");
+          return;
+        }
+        try {
+          const resp = await fetch(state.url + "/auth/v1/user", {
+            method: "PUT",
+            headers: {
+              apikey: anonKey,
+              Authorization: "Bearer " + recoveryAccessToken,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ password: p1 })
+          });
+          if (!resp.ok) {
+            const errData = await resp.json().catch(() => ({}));
+            showToast(errData.error_description || errData.msg || "تغییر رمز عبور ناموفق بود.", "error");
+            return;
+          }
+          recoveryAccessToken = "";
+          state.anonKey = anonKey;
+          localStorage.setItem(STORAGE_ANON, anonKey);
+          el("supabaseAnonKey").value = anonKey;
+          el("newPassword").value = "";
+          el("confirmNewPassword").value = "";
+          el("resetPasswordSection").classList.add("hidden");
+          el("loginSection").classList.remove("hidden");
+          showToast("رمز عبور جدید با موفقیت ثبت شد. اکنون وارد شوید.");
+        } catch (err) {
+          showToast("خطا در ارتباط با سرور: " + err.message, "error");
+        }
+      }
+
+      function logout() {
+        state.accessToken = "";
+        state.email = "";
+        sessionStorage.removeItem(STORAGE_SESSION);
+        el("dashboardSection").classList.add("hidden");
+        el("headerActions").classList.add("hidden");
+        el("loginSection").classList.remove("hidden");
+      }
+
+      function enterDashboard() {
+        el("loginSection").classList.add("hidden");
+        el("dashboardSection").classList.remove("hidden");
+        el("headerActions").classList.remove("hidden");
+        el("adminEmailLabel").textContent = state.email;
+        loadActiveTab();
+      }
+
+      async function loadActiveTab() {
+        try {
+          if (state.activeTab === "reports") await loadReports();
+          else if (state.activeTab === "chats") await loadThreads();
+          else if (state.activeTab === "community") await loadCommunity();
+          else if (state.activeTab === "hosts") await loadHosts();
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      }
+
+      async function loadReports() {
+        const data = await apiFetch("/rest/v1/content_reports?select=*&order=created_at.desc&limit=200");
+        state.reports = Array.isArray(data) ? data : [];
+        renderReports();
+      }
+
+      function renderReports() {
+        const container = el("reportsList");
+        clearNode(container);
+        const stFilter = el("reportStatusFilter").value;
+        const tpFilter = el("reportTypeFilter").value;
+        const rsFilter = el("reportReasonFilter").value;
+
+        const filtered = state.reports.filter((r) => {
+          const st = r.status || "open";
+          if (stFilter !== "all" && st !== stFilter) return false;
+          if (tpFilter !== "all" && r.target_type !== tpFilter) return false;
+          if (rsFilter !== "all" && r.reason !== rsFilter) return false;
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          container.appendChild(make("div", { class: "card empty" }, "گزارشی در این فیلتر وجود ندارد."));
+          return;
+        }
+
+        for (const r of filtered) {
+          const card = make("div", { class: "card" });
+          const top = make("div", { class: "row between" });
+          const badges = make("div", { class: "row" });
+          const status = r.status || "open";
+          badges.appendChild(make("span", { class: "badge " + status }, STATUS_LABELS[status] || status));
+          badges.appendChild(make("span", { class: "badge " + (r.target_type === "reel" ? "reel" : "") }, TYPE_LABELS[r.target_type] || r.target_type));
+          const reasonBadgeClass = r.reason === "duplicate"
+            ? "duplicate"
+            : (URGENT_REASONS.has(r.reason) ? "open" : "");
+          badges.appendChild(make("span", { class: "badge " + reasonBadgeClass }, REASON_LABELS[r.reason] || r.reason));
+          top.appendChild(badges);
+          top.appendChild(make("span", { class: "muted" }, formatDate(r.created_at)));
+          card.appendChild(top);
+
+          if (r.details) {
+            card.appendChild(make("p", { style: "margin:10px 0 4px;" }, r.details));
+          }
+          if (r.target_id) {
+            card.appendChild(make("div", { class: "item-meta ltr" }, "target_id: " + r.target_id));
+          }
+          if (r.target_uid) {
+            card.appendChild(make("div", { class: "item-meta ltr" }, "target_uid: " + r.target_uid));
+          }
+          card.appendChild(make("div", { class: "item-meta ltr" }, "reporter_uid: " + (r.reporter_uid || "")));
+
+          const noteLabel = make("label", {}, "یادداشت مدیر");
+          const noteInput = make("input", { value: r.moderator_note || "", placeholder: "نتیجه بررسی..." });
+          card.appendChild(noteLabel);
+          card.appendChild(noteInput);
+
+          const actions = make("div", { class: "row", style: "margin-top:10px;" });
+          const markReviewed = make("button", { class: "small", type: "button" }, "علامت‌گذاری بررسی‌شده");
+          markReviewed.onclick = () => updateReport(r.id, "reviewed", noteInput.value);
+          const markDismissed = make("button", { class: "secondary small", type: "button" }, "رد کردن");
+          markDismissed.onclick = () => updateReport(r.id, "dismissed", noteInput.value);
+          const delBtn = make("button", { class: "danger small", type: "button" }, "حذف گزارش");
+          delBtn.onclick = () => deleteReport(r.id);
+
+          actions.appendChild(markReviewed);
+          actions.appendChild(markDismissed);
+          if (status !== "open") {
+            const reopenBtn = make("button", { class: "warn small", type: "button" }, "بازگشایی");
+            reopenBtn.onclick = () => updateReport(r.id, "open", noteInput.value);
+            actions.appendChild(reopenBtn);
+          }
+          actions.appendChild(delBtn);
+          card.appendChild(actions);
+          container.appendChild(card);
+        }
+      }
+
+      async function updateReport(id, status, note) {
+        try {
+          await apiFetch("/rest/v1/content_reports?id=eq." + encodeURIComponent(id), {
+            method: "PATCH",
+            body: JSON.stringify({
+              status,
+              moderator_note: String(note || "").trim(),
+              reviewed_at: new Date().toISOString()
+            })
+          });
+          showToast("وضعیت گزارش به‌روز شد.");
+          await loadReports();
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      }
+
+      async function deleteReport(id) {
+        if (!confirm("این گزارش حذف شود؟")) return;
+        try {
+          await apiFetch("/rest/v1/content_reports?id=eq." + encodeURIComponent(id), { method: "DELETE" });
+          showToast("گزارش حذف شد.");
+          await loadReports();
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      }
+
+      async function loadThreads() {
+        const data = await apiFetch("/rest/v1/chat_threads?select=*&order=last_message_at.desc&limit=100");
+        state.threads = Array.isArray(data) ? data : [];
+        const container = el("threadsList");
+        clearNode(container);
+        if (state.threads.length === 0) {
+          container.appendChild(make("div", { class: "empty" }, "گفتگویی یافت نشد."));
+          return;
+        }
+        for (const t of state.threads) {
+          const names = t.participant_names ? Object.values(t.participant_names).join(" • ") : t.id;
+          const btn = make("button", {
+            class: "thread-btn" + (state.selectedThreadId === t.id ? " selected" : ""),
+            type: "button"
+          });
+          btn.appendChild(make("div", { style: "font-weight:700;" }, names));
+          btn.appendChild(make("div", { class: "muted" }, t.last_message_text || "(بدون متن)"));
+          btn.appendChild(make("div", { class: "item-meta" }, formatDate(t.last_message_at)));
+          btn.onclick = () => selectThread(t.id);
+          container.appendChild(btn);
+        }
+      }
+
+      async function selectThread(threadId) {
+        state.selectedThreadId = threadId;
+        el("deleteThreadBtn").classList.remove("hidden");
+        await loadThreads();
+        const messages = await apiFetch(
+          "/rest/v1/chat_messages?select=*&thread_id=eq." + encodeURIComponent(threadId) + "&order=created_at.asc&limit=300"
+        );
+        const list = el("messagesList");
+        clearNode(list);
+        list.className = "";
+        if (!Array.isArray(messages) || messages.length === 0) {
+          list.appendChild(make("div", { class: "empty" }, "پیامی در این گفتگو نیست."));
+          return;
+        }
+        for (const m of messages) {
+          const bubble = make("div", { class: "msg-bubble" });
+          const header = make("div", { class: "row between" });
+          header.appendChild(make("strong", {}, m.sender_name || m.sender_uid));
+          header.appendChild(make("span", { class: "muted" }, formatDate(m.created_at)));
+          bubble.appendChild(header);
+          bubble.appendChild(make("p", { style: "margin:6px 0;" }, m.text || ""));
+          const delMsg = make("button", { class: "danger small", type: "button" }, "حذف پیام");
+          delMsg.onclick = async () => {
+            if (!confirm("این پیام حذف شود؟")) return;
+            await apiFetch("/rest/v1/chat_messages?id=eq." + encodeURIComponent(m.id), { method: "DELETE" });
+            showToast("پیام حذف شد.");
+            selectThread(threadId);
+          };
+          bubble.appendChild(delMsg);
+          list.appendChild(bubble);
+        }
+      }
+
+      async function deleteSelectedThread() {
+        if (!state.selectedThreadId) return;
+        if (!confirm("کل این گفتگو و پیام‌هایش حذف شوند؟")) return;
+        try {
+          await apiFetch("/rest/v1/chat_threads?id=eq." + encodeURIComponent(state.selectedThreadId), {
+            method: "DELETE"
+          });
+          state.selectedThreadId = null;
+          el("deleteThreadBtn").classList.add("hidden");
+          const list = el("messagesList");
+          clearNode(list);
+          list.className = "empty";
+          list.textContent = "یک گفتگو از فهرست انتخاب کنید.";
+          showToast("گفتگو حذف شد.");
+          await loadThreads();
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      }
+
+      async function loadCommunity() {
+        const posts = await apiFetch("/rest/v1/community_posts?select=*&order=created_at.desc&limit=100");
+        state.posts = Array.isArray(posts) ? posts : [];
+        const container = el("communityList");
+        clearNode(container);
+        if (state.posts.length === 0) {
+          container.appendChild(make("div", { class: "card empty" }, "تاپیکی ثبت نشده است."));
+          return;
+        }
+        for (const p of state.posts) {
+          const card = make("div", { class: "card" });
+          const header = make("div", { class: "row between" });
+          header.appendChild(make("strong", {}, p.title || "(بدون عنوان)"));
+          header.appendChild(make("span", { class: "muted" }, (p.author_name || "") + " • " + formatDate(p.created_at)));
+          card.appendChild(header);
+          card.appendChild(make("p", { style: "margin:8px 0;" }, p.body || ""));
+
+          const repliesBox = make("div", { class: "hidden", style: "margin-top:10px;" });
+          const actions = make("div", { class: "row" });
+          const viewRepliesBtn = make("button", { class: "secondary small", type: "button" }, "مشاهده پاسخ‌ها (" + (p.reply_count || 0) + ")");
+          viewRepliesBtn.onclick = async () => {
+            if (!repliesBox.classList.contains("hidden")) {
+              repliesBox.classList.add("hidden");
+              return;
+            }
+            const replies = await apiFetch("/rest/v1/community_replies?select=*&post_id=eq." + encodeURIComponent(p.id) + "&order=created_at.asc");
+            clearNode(repliesBox);
+            if (!Array.isArray(replies) || replies.length === 0) {
+              repliesBox.appendChild(make("div", { class: "muted" }, "پاسخی وجود ندارد."));
+            } else {
+              for (const rep of replies) {
+                const rb = make("div", { class: "msg-bubble" });
+                rb.appendChild(make("strong", {}, (rep.author_name || "") + " "));
+                rb.appendChild(make("span", { class: "muted" }, formatDate(rep.created_at)));
+                rb.appendChild(make("p", { style: "margin:4px 0;" }, rep.text || ""));
+                const dr = make("button", { class: "danger small", type: "button" }, "حذف پاسخ");
+                dr.onclick = async () => {
+                  if (!confirm("این پاسخ حذف شود؟")) return;
+                  await apiFetch("/rest/v1/community_replies?id=eq." + encodeURIComponent(rep.id), { method: "DELETE" });
+                  showToast("پاسخ حذف شد.");
+                  loadCommunity();
+                };
+                rb.appendChild(dr);
+                repliesBox.appendChild(rb);
+              }
+            }
+            repliesBox.classList.remove("hidden");
+          };
+          const delPostBtn = make("button", { class: "danger small", type: "button" }, "حذف تاپیک");
+          delPostBtn.onclick = async () => {
+            if (!confirm("این تاپیک و همه پاسخ‌هایش حذف شوند؟")) return;
+            await apiFetch("/rest/v1/community_posts?id=eq." + encodeURIComponent(p.id), { method: "DELETE" });
+            showToast("تاپیک حذف شد.");
+            loadCommunity();
+          };
+          actions.appendChild(viewRepliesBtn);
+          actions.appendChild(delPostBtn);
+          card.appendChild(actions);
+          card.appendChild(repliesBox);
+          container.appendChild(card);
+        }
+      }
+
+      async function loadHosts() {
+        const hosts = await apiFetch("/rest/v1/video_hosts?select=*&order=priority.asc");
+        state.hosts = Array.isArray(hosts) ? hosts : [];
+        const container = el("hostsList");
+        clearNode(container);
+        if (state.hosts.length === 0) {
+          container.appendChild(make("div", { class: "card empty" }, "مخزنی ثبت نشده است."));
+          return;
+        }
+        for (const h of state.hosts) {
+          const card = make("div", { class: "card" });
+          const top = make("div", { class: "row between" });
+          top.appendChild(make("strong", {}, h.folder_name + " (" + h.min_age_years + " تا " + h.max_age_years + " سال)"));
+          top.appendChild(make("span", { class: "badge " + (h.is_active ? "reviewed" : "dismissed") }, h.is_active ? "فعال" : "غیرفعال"));
+          card.appendChild(top);
+          card.appendChild(make("div", { class: "item-meta ltr", style: "margin:6px 0;" }, h.url));
+          const actions = make("div", { class: "row" });
+          const toggleBtn = make("button", { class: "secondary small", type: "button" }, h.is_active ? "غیرفعال کردن" : "فعال کردن");
+          toggleBtn.onclick = async () => {
+            await apiFetch("/rest/v1/video_hosts?id=eq." + encodeURIComponent(h.id), {
+              method: "PATCH",
+              body: JSON.stringify({ is_active: !h.is_active, updated_at: new Date().toISOString() })
+            });
+            showToast("وضعیت مخزن تغییر کرد.");
+            loadHosts();
+          };
+          const delHost = make("button", { class: "danger small", type: "button" }, "حذف");
+          delHost.onclick = async () => {
+            if (!confirm("این مخزن از سرور حذف شود؟")) return;
+            await apiFetch("/rest/v1/video_hosts?id=eq." + encodeURIComponent(h.id), { method: "DELETE" });
+            showToast("مخزن حذف شد.");
+            loadHosts();
+          };
+          actions.appendChild(toggleBtn);
+          actions.appendChild(delHost);
+          card.appendChild(actions);
+          container.appendChild(card);
+        }
+      }
+
+      async function addHost() {
+        const url = el("hostUrl").value.trim();
+        const folderName = el("hostName").value.trim();
+        const minAge = Number(el("hostMinAge").value);
+        const maxAge = Number(el("hostMaxAge").value);
+        const priority = Number(el("hostPriority").value);
+        const mirrorGroup = el("hostMirror").value.trim();
+        if (!url.startsWith("https://") || !folderName) {
+          showToast("نشانی معتبر HTTPS و نام فارسی گروه الزامی است.", "error");
+          return;
+        }
+        try {
+          await apiFetch("/rest/v1/video_hosts", {
+            method: "POST",
+            body: JSON.stringify({
+              url,
+              folder_name: folderName,
+              folder_path: "کودکان " + folderName,
+              min_age_years: minAge,
+              max_age_years: maxAge,
+              priority,
+              mirror_group: mirrorGroup,
+              is_active: true
+            })
+          });
+          el("hostUrl").value = "";
+          el("hostName").value = "";
+          showToast("مخزن تازه اضافه شد.");
+          await loadHosts();
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      }
+
+      // Wire events
+      el("supabaseUrl").value = state.url;
+      el("supabaseAnonKey").value = state.anonKey;
+      el("resetAnonKey").value = state.anonKey;
+      el("loginBtn").onclick = login;
+      el("forgotBtn").onclick = requestPasswordReset;
+      el("saveNewPasswordBtn").onclick = submitNewPassword;
+      el("cancelResetBtn").onclick = () => {
+        recoveryAccessToken = "";
+        el("resetPasswordSection").classList.add("hidden");
+        el("loginSection").classList.remove("hidden");
+      };
+      el("logoutBtn").onclick = logout;
+      el("refreshBtn").onclick = loadActiveTab;
+      el("deleteThreadBtn").onclick = deleteSelectedThread;
+      el("addHostBtn").onclick = addHost;
+      el("reportStatusFilter").onchange = renderReports;
+      el("reportTypeFilter").onchange = renderReports;
+      el("reportReasonFilter").onchange = renderReports;
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.onclick = () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.activeTab = btn.dataset.tab;
+          ["reports", "chats", "community", "hosts"].forEach((name) => {
+            el("tab-" + name).classList.toggle("hidden", name !== state.activeTab);
+          });
+          loadActiveTab();
+        };
+      });
+
+      const hashParams = new URLSearchParams(location.hash.replace(/^#/, ""));
+      if (hashParams.get("type") === "recovery" && hashParams.get("access_token")) {
+        recoveryAccessToken = hashParams.get("access_token");
+        history.replaceState(null, "", location.pathname + location.search);
+        el("loginSection").classList.add("hidden");
+        el("resetPasswordSection").classList.remove("hidden");
+      } else {
+        const saved = sessionStorage.getItem(STORAGE_SESSION);
+        if (saved && state.url && state.anonKey) {
+          try {
+            const parsed = JSON.parse(saved);
+            if (parsed.accessToken && parsed.email) {
+              state.accessToken = parsed.accessToken;
+              state.email = parsed.email;
+              verifyAdmin().then((ok) => {
+                if (ok) enterDashboard();
+                else logout();
+              }).catch(logout);
+            }
+          } catch {
+            logout();
+          }
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
